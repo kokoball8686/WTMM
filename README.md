@@ -19,6 +19,7 @@ WTMM is a community fork of **JACKOB's Wartales Mod Launcher** by **JACKOBTHATSM
 | `PACKAGE_FORMAT.md` | Mod package format v1 specification for mod authors |
 | `docs/PROJECT_OVERVIEW.md` | Developer overview — design, structure and safety model (English) |
 | `docs/PROJECT_OVERVIEW.ko.md` | Developer overview (Korean) |
+| `docs/releases/` | Release notes, one file per version (`v0.4.0.md`, …) |
 
 ## What WTMM adds (v0.4.0)
 

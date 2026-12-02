@@ -19,6 +19,7 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 | `PACKAGE_FORMAT.md` | 모드 제작자용 모드 패키지 포맷 v1 스펙 |
 | `docs/PROJECT_OVERVIEW.ko.md` | 개발자용 개요 — 설계·구조·안전 모델 (한국어) |
 | `docs/PROJECT_OVERVIEW.md` | 개발자용 개요 (영어) |
+| `docs/releases/` | 버전별 릴리즈 노트 (`v0.4.0.md` …) |
 
 ## v0.4.0에서 추가된 것
 
