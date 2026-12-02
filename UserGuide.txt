@@ -1,0 +1,58 @@
+WTMM - Wartales Mod Manager v0.4.0
+Portable offline mod manager (no installation / no .NET runtime required)
+
+Korean guide: see 사용안내.txt
+
+============================================================
+Read this first (important)
+============================================================
+  Do NOT unzip this folder under C:\Program Files or another
+  protected folder: Windows protects it, so WTMM cannot save
+  its settings or mod data.
+
+  Unzip the whole WTMM folder somewhere writable, such as the
+  Desktop, Documents, or another drive.
+
+  If you run it from a protected location, a warning appears and
+  it stops.
+
+============================================================
+How to use
+============================================================
+  1) Run WTMM.exe
+  2) Confirm your Wartales folder (use Change Folder if needed)
+  3) Use [Open] on the mods row and put mod ZIPs in mods\
+     (or drag & drop a ZIP onto the window)
+  4) Check the mods you want to enable
+  5) Click Apply Changes
+  6) Use Verify Files / Restore Vanilla at any time
+
+  - Only the checked mods are rebuilt on top of a clean baseline,
+    so turning mods off and on again safely reverts changes.
+  - Use the button in the top right to switch Korean / English.
+
+============================================================
+Folder layout
+============================================================
+  WTMM.exe        Executable (single file; no .NET installation required)
+  mods\           Where mod ZIPs go (can be changed in settings)
+  data\           Settings, state and baseline backups (created on first run)
+  UserGuide.txt   This file (English)
+  사용안내.txt      Korean guide
+
+============================================================
+Credits & license
+============================================================
+  This is a community fork of JACKOB's Wartales Mod Launcher by
+  JACKOBTHATSME, used and extended with the original author's
+  permission.
+
+  - Original launcher, package format and safety model: JACKOBTHATSME
+    (JACKOB's Wartales Mod Launcher)
+  - WTMM fork and enhancements: legbreaker
+    (mods-folder workflow, per-mod toggles, conflict detection,
+     Korean/English UI, Wartales markup support, portable data layout)
+
+  The original project publishes its source without an explicit
+  license. Source being public does not grant redistribution
+  rights, so this fork keeps the original author's credits intact.

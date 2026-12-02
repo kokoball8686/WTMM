@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Release packaging output (portable ZIP for GitHub Releases)
+dist/
+
+# Published single-file executable (ship via GitHub Releases, not the repo)
+WTMM.exe
+
+# Runtime data created next to the exe
+data/
+mods/
+
+# IDE / user files
+.vs/
+*.user
+*.suo

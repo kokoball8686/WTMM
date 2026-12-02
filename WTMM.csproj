@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>WTMM</AssemblyName>
+    <RootNamespace>WTMM</RootNamespace>
+    <Version>0.4.0</Version>
+    <Authors>WTMM (fork of JACKOB's Wartales Mod Launcher by JACKOBTHATSME)</Authors>
+    <Description>Wartales Mod Manager - offline, transactional mod manager with mods-folder auto-scan, per-mod toggles and conflict detection.</Description>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ApplicationIcon>Assets\AppIcon\WTMM.ico</ApplicationIcon>
+  </PropertyGroup>
+</Project>
