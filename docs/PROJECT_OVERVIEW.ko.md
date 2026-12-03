@@ -2,7 +2,7 @@
 
 [English](PROJECT_OVERVIEW.md) · **한국어**
 
-> **v0.4.0 · 작성일: 2026-12-02**
+> **v0.4.0 · 작성일: 2026-12-02 · 갱신: 2026-12-03**
 > 기반: JACKOB's Wartales Mod Launcher v0.3.0 (원작자 JACKOBTHATSME 허락 하에 포크)
 > 유지보수: legbreaker
 
@@ -33,7 +33,7 @@
 WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** v0.3.0 을 기반으로 포크했습니다.
 
 - 원작의 패키지 포맷(`JACKOB_WARTALES_MOD_V1`), 안전 모델, 바이너리 델타 시스템은 **그대로 유지**해 기존 모드와 호환됩니다.
-- WTMM v0.4.0 에서 추가/개선한 부분: 포터블 데이터 구조, 모드 폴더 자동 스캔, per-mod 토글, 충돌 감지, 한국어/영어 UI 전환, 워테일즈 비표준 마크업(`<::color0::>` 등) 내성.
+- WTMM v0.4.0 에서 추가/개선한 부분: 포터블 데이터 구조, 모드 폴더 자동 스캔, per-mod 토글, 충돌 감지, 한국어/영어 UI 전환, 워테일즈 비표준 마크업(`<::color0::>` 등) 내성, **in-pak 바이너리 델타 `entryBinaryDelta`** — 원작 런처에는 없던 두 능력(정밀 패치·마크업 내성)은 [MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) 참고.
 
 ---
 
@@ -61,7 +61,17 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** v0.3.0 을 �
 
 - **한국어 / English** UI 원클릭 전환 (우측 상단 버튼)
 - 선택한 언어는 `settings.json` 에 저장
-- 워테일즈의 비표준 XML 마크업(`<::color0::>` 등)을 `xmlMerge` 가 내성적으로 처리해 한국어 텍스트 패치가 정상 적용
+- 워테일즈의 비표준 XML 마크업(`<::color0::>` 등)을 `xmlMerge`/`externalXmlMerge` 가 내성적으로 처리해 한국어 텍스트 패치가 정상 적용
+- 파싱 전에 `<::…::>` 토큰을 안전한 자리표시자로 **마스킹**하고 출력에서 **복원**하는 방식. 엄격 파서를 쓰는 원작 런처는 이 파일을 아예 병합하지 못한다. 원리·사용법: [MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) 2부
+
+### 2.5 정밀 바이너리 패치 (`entryBinaryDelta`, v0.4.0)
+
+- `res.pak` **내부 이진 엔트리**(HBSON `.prefab` 등)를, 파일 전체가 아니라 **바뀐 구간만** 담은 **버전 가드 딜타**로 패치
+- `externalBinaryDelta` 와 동일한 델타 엔진(`JACKOBBD1` / `JACKOB_BINARY_DELTA_V1`)·SHA-256 가드를 재사용. baseline 은 WTMM이 `res.pak` 에서 캡처한 깨끗한 엔트리
+- 게임 업데이트로 엔트리가 바뀌면 새 데이터를 덮어쓰지 않고 **적용 중단**, 겹치는 편집은 바이트 범위 단위로 **충돌 감지**
+- 이 연산이 없으면 `cdbPatch`/`xmlMerge` 로 못 여는 이진 엔트리는 통짜 `replaceEntry`(용량 큼·버전 가드 없음)로 밀리게 된다
+- 예: **벨레리온 바다뱀 버그픽스** = 301,827 B 엔트리를 **221 B** 딜타로 (통짜 교체 약 295 KB 대비)
+- 제작자용 사용법: [MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) 1부
 
 ---
 
@@ -113,14 +123,16 @@ WTMM\
 | [LauncherCore.V030.Recovery.cs](../LauncherCore.V030.Recovery.cs) | baseline 복구·상태 검증 |
 | [LauncherCore.V031.GameUpdateRecovery.cs](../LauncherCore.V031.GameUpdateRecovery.cs) | 게임 업데이트 감지·복구 |
 | [LauncherModels.V030.cs](../LauncherModels.V030.cs) | 데이터 모델 (Manifest, State, Settings 등) |
-| [LauncherPatches.V030.cs](../LauncherPatches.V030.cs) | cdbPatch·xmlMerge·replaceEntry 적용 로직 |
+| [LauncherPatches.V030.cs](../LauncherPatches.V030.cs) | cdbPatch·xmlMerge·replaceEntry·entryBinaryDelta 적용 로직 + 워테일즈 비표준 마크업 마스킹/복원 |
 | [PakArchive.V030.cs](../PakArchive.V030.cs) | `res.pak` (PAK\0 포맷) 읽기·쓰기 |
-| [BinaryDelta.V030.cs](../BinaryDelta.V030.cs) | 바이너리 델타 (JACKOBBD1 / JACKOB_BINARY_DELTA_V1) |
+| [BinaryDelta.V030.cs](../BinaryDelta.V030.cs) | 바이너리 델타 엔진 (JACKOBBD1 / JACKOB_BINARY_DELTA_V1) — `externalBinaryDelta` 와 in-pak `entryBinaryDelta` 공용 |
 | [README.md](../README.md) | GitHub 프로젝트 개요 (영어) |
 | [README.ko.md](../README.ko.md) | GitHub 프로젝트 개요 (한국어) |
 | [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) | 모드 패키지 포맷 스펙 (영문) |
 | [사용안내.txt](../사용안내.txt) | 배포 동봉 사용자 안내 (한국어) |
 | [UserGuide.txt](../UserGuide.txt) | 배포 동봉 사용자 안내 (영어) |
+| [docs/MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) | 모드 제작자 가이드 — `entryBinaryDelta`·마크업 내성 (한국어) |
+| [docs/MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) | 모드 제작자 가이드 (영어) |
 
 ### 빌드 대상
 
@@ -150,8 +162,11 @@ mod.zip
 | 연산 | 설명 |
 |---|---|
 | `cdbPatch` | CastleDB JSON 엔트리(주로 `data.cdb`)를 시트+행ID+경로 단위로 수정 |
-| `xmlMerge` | XML 엔트리의 특정 노드를 추가/치환 |
-| `replaceEntry` | PAK 엔트리를 패키지 소유 바이트로 통째로 치환 |
+| `xmlMerge` | XML 엔트리의 특정 노드를 추가/치환 (워테일즈 비표준 마크업 `<::color0::>` 내성) |
+| `replaceEntry` | PAK 엔트리를 패키지 소유 바이트로 통째로 치환 (버전 가드 없음) |
+| `entryBinaryDelta` | PAK 엔트리에 **버전 가드 바이너리 델타** 적용 (v0.4.0, HBSON `.prefab` 등 이진) |
+
+> `entryBinaryDelta` (v0.4.0 추가) — `cdbPatch`/`xmlMerge` 로 열 수 없는 이진 엔트리를 파일 전체가 아니라 **바뀐 구간만** 담은 딜타로 패치하며, `expectedSha256`(baseline) / `resultingSha256`(결과) 가드를 갖습니다. 자세한 사용법은 [MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) 1부.
 
 **외부 파일 대상 (`target` 필드 사용, 게임 폴더 상대 경로):**
 
@@ -182,7 +197,7 @@ mod.zip
 }
 ```
 
-`minimumLauncherVersion` 은 선택사항. 외부 파일 연산(v0.3.0+)을 쓰는 패키지는 `0.3.0` 이상을 권장.
+`minimumLauncherVersion` 은 선택사항. 외부 파일 연산(v0.3.0+)을 쓰는 패키지는 `0.3.0` 이상, in-pak `entryBinaryDelta`(v0.4.0+)를 쓰는 패키지는 `0.4.0` 이상을 권장.
 
 자세한 스펙은 [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) 참고.
 
@@ -320,14 +335,14 @@ WTMM\
 | v0.2.3 | 원작 초기 (cdbPatch, xmlMerge, replaceEntry) |
 | v0.3.0 | 외부 파일 연산 추가 (externalBinaryDelta, externalXmlMerge, externalReplaceFile), JACKOBBD1 델타 |
 | v0.3.1 | 게임 업데이트 복구 (stale-state lock 해소) |
-| **v0.4.0** | **포터블 데이터 구조, 모드 폴더 자동 스캔, per-mod 토글, 충돌 감지(CDB 레코드/필드·XML 노드/xpath·바이트 범위 단위), 한/영 UI, 워테일즈 마크업 내성** |
+| **v0.4.0** | **포터블 데이터 구조, 모드 폴더 자동 스캔, per-mod 토글, 충돌 감지(CDB 레코드/필드·XML 노드/xpath·바이트 범위 단위), 한/영 UI, 워테일즈 마크업 내성, `res.pak` 내부 엔트리 바이너리 델타(`entryBinaryDelta`)** |
 
 ---
 
 ## 12. 크레딧과 라이선스
 
 - **원작 런처, 패키지 포맷, 안전 모델**: **JACKOBTHATSME** — *JACKOB's Wartales Mod Launcher*
-- **WTMM 포크 및 개선**: **legbreaker** (모드 폴더 워크플로우, per-mod 토글, 충돌 감지, i18n, 워테일즈 마크업 지원, 포터블화)
+- **WTMM 포크 및 개선**: **legbreaker** (모드 폴더 워크플로우, per-mod 토글, 충돌 감지, i18n, 워테일즈 마크업 지원, 포터블화, in-pak 바이너리 델타 `entryBinaryDelta`)
 
 원작 프로젝트는 명시적 라이선스 없이 소스가 공개되어 있습니다. 소스 공개가 재배포 권리를 부여하지는 않으므로, 이 포크는 원작자의 크레딧을 그대로 유지합니다.
 
@@ -338,4 +353,5 @@ WTMM\
 - [README.md](../README.md) / [README.ko.md](../README.ko.md) — 프로젝트 개요 (영어 / 한국어)
 - [사용안내.txt](../사용안내.txt) / [UserGuide.txt](../UserGuide.txt) — 배포 동봉 사용자 안내 (한/영)
 - [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) — 모드 패키지 포맷 상세 스펙
+- [MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) — 모드 제작자 가이드 (`entryBinaryDelta`·마크업 내성 활용)
 - [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) — 이 문서의 영어판

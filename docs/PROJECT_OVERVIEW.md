@@ -2,7 +2,7 @@
 
 **English** · [한국어](PROJECT_OVERVIEW.ko.md)
 
-> **v0.4.0 · Written: 2026-12-02**
+> **v0.4.0 · Written: 2026-12-02 · Updated: 2026-12-03**
 > Based on: JACKOB's Wartales Mod Launcher v0.3.0 (forked with the original author JACKOBTHATSME's permission)
 > Maintained by: legbreaker
 
@@ -33,7 +33,7 @@ For years after release, Wartales had no proper mod launcher or manager, so modd
 WTMM is a fork of **JACKOB's Wartales Mod Launcher** v0.3.0 by **JACKOBTHATSME**.
 
 - The original package format (`JACKOB_WARTALES_MOD_V1`), safety model and binary-delta system are **kept as-is**, so existing mods remain compatible.
-- What WTMM v0.4.0 adds or improves: portable data layout, mods-folder auto-scan, per-mod toggles, conflict detection, Korean/English UI toggle, and tolerance for Wartales' non-standard markup (such as `<::color0::>`).
+- What WTMM v0.4.0 adds or improves: portable data layout, mods-folder auto-scan, per-mod toggles, conflict detection, Korean/English UI toggle, tolerance for Wartales' non-standard markup (such as `<::color0::>`), and **`entryBinaryDelta`, a journaled binary delta for entries inside `res.pak`**. The two capabilities the original launcher lacked (precise patching and markup tolerance) are described in [MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md).
 
 ---
 
@@ -61,7 +61,17 @@ When Wartales is updated and the baseline changes, the launcher stops before tou
 
 - One-click **Korean / English** UI toggle (button in the top right)
 - The chosen language is saved in `settings.json`
-- Wartales' non-standard XML markup (`<::color0::>` etc.) is handled tolerantly by `xmlMerge`, so Korean text patches apply correctly
+- Wartales' non-standard XML markup (`<::color0::>` etc.) is handled tolerantly by `xmlMerge`/`externalXmlMerge`, so Korean text patches apply correctly
+- `<::…::>` tokens are **masked** to safe placeholders before parsing and **restored** in the output. A strict parser such as the original launcher cannot merge these files at all. Principle and usage: [MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) part 2
+
+### 2.5 Precise binary patching (`entryBinaryDelta`, v0.4.0)
+
+- Patches **binary entries inside `res.pak`** (HBSON `.prefab`, etc.) with a **version-guarded delta** that carries only the **changed ranges**, not the whole file
+- Reuses the same delta engine (`JACKOBBD1` / `JACKOB_BINARY_DELTA_V1`) and SHA-256 guards as `externalBinaryDelta`. The baseline is the clean entry WTMM captures from `res.pak`
+- If a game update changes the entry, it **aborts instead of overwriting**; overlapping edits are detected as conflicts at byte-range granularity
+- Without this operation, binary entries that `cdbPatch`/`xmlMerge` cannot open would fall back to a wholesale `replaceEntry` (large, unguarded)
+- Example: **Belerion sea-serpent bugfix** = a 301,827 B entry patched with a **221 B** delta (vs ~295 KB for a wholesale replacement)
+- Author usage: [MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) part 1
 
 ---
 
@@ -113,14 +123,16 @@ Source root: the root of this repository
 | [LauncherCore.V030.Recovery.cs](../LauncherCore.V030.Recovery.cs) | Baseline recovery and state validation |
 | [LauncherCore.V031.GameUpdateRecovery.cs](../LauncherCore.V031.GameUpdateRecovery.cs) | Game-update detection and recovery |
 | [LauncherModels.V030.cs](../LauncherModels.V030.cs) | Data models (Manifest, State, Settings, etc.) |
-| [LauncherPatches.V030.cs](../LauncherPatches.V030.cs) | cdbPatch / xmlMerge / replaceEntry application logic |
+| [LauncherPatches.V030.cs](../LauncherPatches.V030.cs) | cdbPatch / xmlMerge / replaceEntry / entryBinaryDelta application logic, Wartales markup masking/restore |
 | [PakArchive.V030.cs](../PakArchive.V030.cs) | Read/write of `res.pak` (PAK\0 format) |
-| [BinaryDelta.V030.cs](../BinaryDelta.V030.cs) | Binary delta (JACKOBBD1 / JACKOB_BINARY_DELTA_V1) |
+| [BinaryDelta.V030.cs](../BinaryDelta.V030.cs) | Binary delta engine (JACKOBBD1 / JACKOB_BINARY_DELTA_V1) — shared by `externalBinaryDelta` and the in-pak `entryBinaryDelta` |
 | [README.md](../README.md) | GitHub project overview (English) |
 | [README.ko.md](../README.ko.md) | GitHub project overview (Korean) |
 | [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) | Mod package format specification (English) |
 | [사용안내.txt](../사용안내.txt) | Shipped user guide (Korean) |
 | [UserGuide.txt](../UserGuide.txt) | Shipped user guide (English) |
+| [docs/MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) | Mod author guide — `entryBinaryDelta` and markup tolerance (Korean) |
+| [docs/MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) | Mod author guide (English) |
 
 ### Build target
 
@@ -150,8 +162,11 @@ mod.zip
 | Operation | Description |
 |---|---|
 | `cdbPatch` | Edits a CastleDB JSON entry (usually `data.cdb`) by sheet + row id + path |
-| `xmlMerge` | Adds or replaces selected nodes in an XML entry |
-| `replaceEntry` | Replaces a PAK entry wholesale with package-owned bytes |
+| `xmlMerge` | Adds or replaces selected nodes in an XML entry (tolerant of Wartales' non-standard `<::color0::>` markup) |
+| `replaceEntry` | Replaces a PAK entry wholesale with package-owned bytes (no version guard) |
+| `entryBinaryDelta` | Applies a **version-guarded binary delta** to a PAK entry (v0.4.0, binary files such as HBSON `.prefab`) |
+
+> `entryBinaryDelta` (added in v0.4.0) — patches binary entries that `cdbPatch`/`xmlMerge` cannot open, carrying only the **changed ranges** instead of the whole file, and carries `expectedSha256` (baseline) / `resultingSha256` (result) guards. See [MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) part 1.
 
 **External files (using the `target` field, a game-folder-relative path):**
 
@@ -182,7 +197,7 @@ mod.zip
 }
 ```
 
-`minimumLauncherVersion` is optional. Packages using external-file operations (v0.3.0+) should declare `0.3.0` or newer.
+`minimumLauncherVersion` is optional. Packages using external-file operations (v0.3.0+) should declare `0.3.0` or newer, and packages using the in-pak `entryBinaryDelta` (v0.4.0+) should declare `0.4.0` or newer.
 
 See [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) for the full specification.
 
@@ -320,14 +335,14 @@ The "State" column in the mod list shows each mod's status at a glance (not appl
 | v0.2.3 | Original initial release (cdbPatch, xmlMerge, replaceEntry) |
 | v0.3.0 | External-file operations added (externalBinaryDelta, externalXmlMerge, externalReplaceFile), JACKOBBD1 delta |
 | v0.3.1 | Game-update recovery (resolves the stale-state lock) |
-| **v0.4.0** | **Portable data layout, mods-folder auto-scan, per-mod toggles, conflict detection (at CDB record/field, XML node/xpath and byte-range granularity), Korean/English UI, Wartales markup tolerance** |
+| **v0.4.0** | **Portable data layout, mods-folder auto-scan, per-mod toggles, conflict detection (at CDB record/field, XML node/xpath and byte-range granularity), Korean/English UI, Wartales markup tolerance, in-pak entry binary delta (`entryBinaryDelta`)** |
 
 ---
 
 ## 12. Credits and license
 
 - **Original launcher, package format and safety model**: **JACKOBTHATSME** — *JACKOB's Wartales Mod Launcher*
-- **WTMM fork and enhancements**: **legbreaker** (mods-folder workflow, per-mod toggles, conflict detection, i18n, Wartales markup support, portable layout)
+- **WTMM fork and enhancements**: **legbreaker** (mods-folder workflow, per-mod toggles, conflict detection, i18n, Wartales markup support, portable layout, in-pak binary delta `entryBinaryDelta`)
 
 The original project publishes its source without an explicit license. Source being public does not grant redistribution rights, so this fork keeps the original author's credits intact.
 
@@ -338,4 +353,5 @@ The original project publishes its source without an explicit license. Source be
 - [README.md](../README.md) / [README.ko.md](../README.ko.md) — project overview (English / Korean)
 - [UserGuide.txt](../UserGuide.txt) / [사용안내.txt](../사용안내.txt) — shipped user guides (English / Korean)
 - [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) — full mod package format specification
+- [MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) — mod author guide (`entryBinaryDelta` and markup tolerance)
 - [PROJECT_OVERVIEW.ko.md](PROJECT_OVERVIEW.ko.md) — Korean version of this document

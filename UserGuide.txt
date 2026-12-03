@@ -41,6 +41,17 @@ Folder layout
   사용안내.txt      Korean guide
 
 ============================================================
+What makes WTMM different
+============================================================
+  - Precise patching: mods change only the parts they actually need
+    instead of overwriting whole game files, so packages stay small and
+    a mod refuses to overwrite a file that a game update has changed.
+  - Wartales markup support: Wartales localization files contain
+    non-standard markup such as <::color0::> that the original launcher
+    cannot parse. WTMM handles it, so Korean and other localization mods
+    apply correctly.
+
+============================================================
 Credits & license
 ============================================================
   This is a community fork of JACKOB's Wartales Mod Launcher by
@@ -51,7 +62,8 @@ Credits & license
     (JACKOB's Wartales Mod Launcher)
   - WTMM fork and enhancements: legbreaker
     (mods-folder workflow, per-mod toggles, conflict detection,
-     Korean/English UI, Wartales markup support, portable data layout)
+     Korean/English UI, Wartales markup support, portable data layout,
+     precise binary patching)
 
   The original project publishes its source without an explicit
   license. Source being public does not grant redistribution

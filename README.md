@@ -19,6 +19,8 @@ WTMM is a community fork of **JACKOB's Wartales Mod Launcher** by **JACKOBTHATSM
 | `PACKAGE_FORMAT.md` | Mod package format v1 specification for mod authors |
 | `docs/PROJECT_OVERVIEW.md` | Developer overview — design, structure and safety model (English) |
 | `docs/PROJECT_OVERVIEW.ko.md` | Developer overview (Korean) |
+| `docs/MOD_AUTHOR_GUIDE.md` | Mod author guide — `entryBinaryDelta` and markup tolerance (English) |
+| `docs/MOD_AUTHOR_GUIDE.ko.md` | Mod author guide (Korean) |
 | `docs/releases/` | Release notes, one file per version (`v0.4.0.md`, …) |
 
 ## What WTMM adds (v0.4.0)
@@ -29,7 +31,10 @@ WTMM is a community fork of **JACKOB's Wartales Mod Launcher** by **JACKOBTHATSM
 - **Mod info panel** — shows the name, version, author and description of the selected mod
 - **Conflict detection** — warns only when enabled mods actually change the same unit: a CDB record/field, an XML node/xpath, a whole replaced entry or external file, or an overlapping binary byte range (not merely because two mods touch the same PAK entry)
 - **Korean / English UI** — one-click language toggle, remembered in settings
-- **Wartales markup support** — `xmlMerge` now tolerates Wartales' non-standard markup such as `<::color0::>`, so Korean text patches apply correctly
+- **`entryBinaryDelta`** — patches binary entries *inside* `res.pak` (such as HBSON `.prefab` files) with a tiny, version-guarded delta instead of shipping the whole file: the Belerion sea-serpent fix is a 221-byte delta rather than a ~295 KB whole-entry replacement
+- **Wartales markup support** — `xmlMerge` tolerates Wartales' non-standard markup such as `<::color0::>` by masking and restoring it, so Korean text patches apply correctly. The original launcher cannot merge these files at all.
+
+See [docs/MOD_AUTHOR_GUIDE.md](docs/MOD_AUTHOR_GUIDE.md) for how to use `entryBinaryDelta` and markup tolerance in your own mods.
 
 Drag & drop of a mod ZIP onto the window still works and copies the package into the `mods` folder.
 
@@ -69,6 +74,7 @@ Supported operations:
 - `cdbPatch`
 - `xmlMerge`
 - `replaceEntry`
+- `entryBinaryDelta`
 - `externalBinaryDelta`
 - `externalXmlMerge`
 - `externalReplaceFile`
@@ -94,6 +100,8 @@ See [PACKAGE_FORMAT.md](PACKAGE_FORMAT.md) for the package schema and operation 
 - Enable / disable individual mods with checkboxes
 - Deploy only the checked mods through deterministic rebuilds
 - Detect conflicts across enabled mods
+- Version-guarded binary patching of entries inside `res.pak` (`entryBinaryDelta`)
+- Tolerant `xmlMerge` for Wartales' non-standard localization markup (such as `<::color0::>`)
 - Verify launcher-managed files
 - Restore launcher-managed vanilla baselines
 - Korean / English UI
@@ -136,7 +144,7 @@ After a Wartales update, a mod that relies on exact baseline hashes or bytes may
 ## Credits & license
 
 - Original launcher, package format and safety model: **JACKOBTHATSME** — *JACKOB's Wartales Mod Launcher*
-- WTMM fork and enhancements: **legbreaker** (mods-folder workflow, per-mod toggles, conflict detection, i18n, Wartales markup support)
+- WTMM fork and enhancements: **legbreaker** (mods-folder workflow, per-mod toggles, conflict detection, i18n, Wartales markup support, `entryBinaryDelta`)
 
 The original project publishes its source without an explicit license. Source being public does not grant redistribution rights, so this fork keeps the original author's credits intact.
 

@@ -17,3 +17,6 @@ mods/
 .vs/
 *.user
 *.suo
+
+# Fork permission records (kept local — not published in the repo)
+docs/permission/

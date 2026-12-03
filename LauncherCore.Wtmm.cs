@@ -276,6 +276,8 @@ internal static partial class LauncherCore
                     return CollectCdbClaims("pak:" + NormalizePakPath(op.Entry), package.ReadJson(op.Source));
                 case "xmlMerge":
                     return CollectXmlClaims("pak:" + NormalizePakPath(op.Entry), package.ReadJson(op.Source));
+                case "entryBinaryDelta":
+                    return CollectBinaryClaims("pak:" + NormalizePakPath(op.Entry), package.ReadBytes(op.Source));
                 case "externalReplaceFile":
                     return new[] { WholeClaim("file:" + NormalizeGameRelativePath(op.Target), false) };
                 case "externalXmlMerge":
@@ -357,15 +359,16 @@ internal static partial class LauncherCore
 
     private static IReadOnlyList<ConflictClaim> CollectBinaryClaims(string scopeKey, byte[] source)
     {
+        var isPak = scopeKey.StartsWith("pak:", StringComparison.OrdinalIgnoreCase);
         try
         {
             var ranges = ExtractBinaryRanges(source);
-            if (ranges.Count == 0) return new[] { WholeClaim(scopeKey, false) };
-            return ranges.Select(r => new ConflictClaim(scopeKey, false, ClaimKind.Bytes, "", r.Offset, r.Length)).ToArray();
+            if (ranges.Count == 0) return new[] { WholeClaim(scopeKey, isPak) };
+            return ranges.Select(r => new ConflictClaim(scopeKey, isPak, ClaimKind.Bytes, "", r.Offset, r.Length)).ToArray();
         }
         catch
         {
-            return new[] { WholeClaim(scopeKey, false) };
+            return new[] { WholeClaim(scopeKey, isPak) };
         }
     }
 

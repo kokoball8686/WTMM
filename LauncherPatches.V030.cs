@@ -232,7 +232,7 @@ internal static partial class LauncherCore
         }
     }
 
-    private static bool IsPakOperation(ManifestOperation op) => op.Type is "cdbPatch" or "xmlMerge" or "replaceEntry";
+    private static bool IsPakOperation(ManifestOperation op) => op.Type is "cdbPatch" or "xmlMerge" or "replaceEntry" or "entryBinaryDelta";
     private static bool IsExternalOperation(ManifestOperation op) => op.Type is "externalBinaryDelta" or "externalXmlMerge" or "externalReplaceFile";
 
     private static string NormalizePakPath(string path)

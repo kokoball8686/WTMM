@@ -73,6 +73,47 @@ internal static partial class LauncherCore
         working[target] = new ExternalWorkingFile(true, rebuilt, merged);
     }
 
+    /// <summary>
+    /// Applies a guarded binary delta to a single entry inside res.pak. The current working bytes
+    /// start from the captured clean baseline, so the same JACKOBBD1 / JSON encodings used for
+    /// external files are reused here. The delta header's baseline SHA makes the op a no-op guard
+    /// against an unexpected game version.
+    /// </summary>
+    private static byte[] ApplyPakEntryBinaryDelta(byte[] baseline, ModPackage package, ManifestOperation op, string entry)
+    {
+        var source = package.ReadBytes(op.Source);
+        var parsed = LooksLikeJbd(source)
+            ? ParseJbdDelta(source, baseline, entry)
+            : ParseJsonBinaryDelta(source, baseline, entry, op);
+
+        ValidateSha256(parsed.ExpectedSha256, "entryBinaryDelta expectedSha256");
+        ValidateSha256(parsed.ResultingSha256, "entryBinaryDelta resultingSha256");
+
+        if (!string.IsNullOrWhiteSpace(op.ExpectedSha256))
+        {
+            ValidateSha256(op.ExpectedSha256, "entryBinaryDelta expectedSha256");
+            if (!op.ExpectedSha256.Equals(parsed.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Manifest expectedSha256 does not match the binary delta header for {entry}.");
+        }
+        if (!string.IsNullOrWhiteSpace(op.ResultingSha256))
+        {
+            ValidateSha256(op.ResultingSha256, "entryBinaryDelta resultingSha256");
+            if (!op.ResultingSha256.Equals(parsed.ResultingSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Manifest resultingSha256 does not match the binary delta header for {entry}.");
+        }
+
+        if (baseline.LongLength != parsed.OriginalSize ||
+            !Sha256(baseline).Equals(parsed.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+            throw UnsupportedGameVersion(entry);
+
+        var result = ApplyBaselineEdits(baseline, parsed.Edits, entry);
+        if (result.LongLength != parsed.ResultingSize ||
+            !Sha256(result).Equals(parsed.ResultingSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Binary delta resulting SHA-256 does not match its declaration for {entry}.");
+
+        return result;
+    }
+
     private static bool LooksLikeJbd(byte[] source)
     {
         var magic = Encoding.ASCII.GetBytes(JbdMagic);

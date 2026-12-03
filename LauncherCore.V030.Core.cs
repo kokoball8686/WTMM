@@ -691,6 +691,15 @@ internal static partial class LauncherCore
                     break;
                 }
 
+                case "entryBinaryDelta":
+                {
+                    var entry = NormalizePakPath(op.Entry);
+                    if (!pakWorking.ContainsKey(entry))
+                        throw new InvalidOperationException($"Launcher baseline does not contain required PAK entry: {entry}");
+                    pakWorking[entry] = ApplyPakEntryBinaryDelta(pakWorking[entry], package, op, entry);
+                    break;
+                }
+
                 case "externalBinaryDelta":
                     ApplyExternalBinaryDeltaV030(package, state, op, fileWorking, GetStateDirectory(state.GameDirectory));
                     break;

@@ -51,6 +51,7 @@ Operations inside `res.pak` use `entry`:
 - `cdbPatch`
 - `xmlMerge`
 - `replaceEntry`
+- `entryBinaryDelta`
 
 Operations outside `res.pak` use `target`:
 
@@ -115,6 +116,34 @@ Replaces one existing `res.pak` entry with package-owned bytes.
   "source": "assets/file.png"
 }
 ```
+
+### entryBinaryDelta
+
+Applies a guarded binary transformation to one existing `res.pak` entry. It uses the same
+encodings and SHA-256 guards as `externalBinaryDelta`, but the baseline is the clean entry the
+launcher captured from `res.pak` before any mod was applied. Unlike `replaceEntry`, the complete
+replacement entry is not distributed; the package carries only the edited ranges.
+
+This is the right operation for binary entries such as HBSON `.prefab` files, where `cdbPatch` and
+`xmlMerge` cannot be used, and where a full `replaceEntry` would needlessly freeze the whole file.
+
+```json
+{
+  "type": "entryBinaryDelta",
+  "entry": "content/regions/Belerion_1/POI/RegionBelerion1.prefab",
+  "source": "patches/RegionBelerion1.jbd",
+  "expectedSha256": "optional duplicate of the delta baseline SHA-256",
+  "resultingSha256": "optional duplicate of the standalone result SHA-256"
+}
+```
+
+Both `JACKOBBD1` and `JACKOB_BINARY_DELTA_V1` source encodings are accepted, exactly as described
+under [externalBinaryDelta](#externalbinarydelta). The `JACKOBBD1` form is required when the edited
+entry changes length (insertions or deletions).
+
+The delta header stores the SHA-256 of the captured baseline, so the operation only applies while the
+entry still matches the game version it was built from. When a game update changes that entry, the
+install stops with the usual `Unsupported game version` message instead of overwriting anything.
 
 ## External-file rebuild model
 

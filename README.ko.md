@@ -19,6 +19,8 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 | `PACKAGE_FORMAT.md` | 모드 제작자용 모드 패키지 포맷 v1 스펙 |
 | `docs/PROJECT_OVERVIEW.ko.md` | 개발자용 개요 — 설계·구조·안전 모델 (한국어) |
 | `docs/PROJECT_OVERVIEW.md` | 개발자용 개요 (영어) |
+| `docs/MOD_AUTHOR_GUIDE.ko.md` | 모드 제작자 가이드 — `entryBinaryDelta`·마크업 내성 (한국어) |
+| `docs/MOD_AUTHOR_GUIDE.md` | 모드 제작자 가이드 (영어) |
 | `docs/releases/` | 버전별 릴리즈 노트 (`v0.4.0.md` …) |
 
 ## v0.4.0에서 추가된 것
@@ -29,7 +31,10 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 - **모드 정보 패널** — 선택한 모드의 이름·버전·제작자·설명 표시
 - **충돌 감지** — 켠 모드들이 실제로 같은 단위를 바꿀 때만 경고 (CDB 레코드/필드, XML 노드/xpath, 통째 교체 엔트리·외부 파일, 겹치는 바이트 범위). 같은 PAK 엔트리를 건드려도 내용이 겹치지 않으면 경고하지 않음
 - **한국어 / English UI** — 원클릭 전환, 설정에 저장
-- **워테일즈 마크업 지원** — `<::color0::>` 같은 비표준 마크업을 `xmlMerge` 가 처리해 한국어 텍스트 패치가 정상 적용
+- **`entryBinaryDelta`** — `res.pak` 내부 엔트리(HBSON `.prefab` 등)를, 파일 전체가 아니라 버전 가드가 걸린 작은 델타로 패치: 벨레리온 바다뱀 수정은 약 295 KB 통짜 교체 대신 **221 바이트** 델타
+- **워테일즈 마크업 지원** — `<::color0::>` 같은 비표준 마크업을 마스킹·복원해 `xmlMerge` 가 처리하므로 한국어 텍스트 패치가 정상 적용. 원작 런처는 이런 파일을 아예 병합하지 못합니다.
+
+`entryBinaryDelta` 와 마크업 내성을 자기 모드에 쓰는 방법은 [docs/MOD_AUTHOR_GUIDE.ko.md](docs/MOD_AUTHOR_GUIDE.ko.md) 를 보세요.
 
 창에 모드 ZIP을 끌어다 놓아도 되며, 이 경우 패키지가 `mods` 폴더로 복사됩니다.
 
@@ -69,6 +74,7 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 - `cdbPatch`
 - `xmlMerge`
 - `replaceEntry`
+- `entryBinaryDelta`
 - `externalBinaryDelta`
 - `externalXmlMerge`
 - `externalReplaceFile`
@@ -94,6 +100,8 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 - 체크박스로 개별 모드 켜기/끄기
 - 켠 모드만 결정론적 리빌드로 적용
 - 켠 모드 간 충돌 감지
+- `res.pak` 내부 엔트리에 대한 버전 가드 바이너리 패치 (`entryBinaryDelta`)
+- 워테일즈 비표준 지역화 마크업(`<::color0::>` 등) 내성 `xmlMerge`
 - 런처가 관리하는 파일 검증
 - 런처가 관리하는 바닐라 baseline 복원
 - 한국어 / English UI
@@ -136,6 +144,6 @@ dotnet build -c Release
 ## 크레딧 및 라이선스
 
 - 원작 런처, 패키지 포맷, 안전 모델: **JACKOBTHATSME** — *JACKOB's Wartales Mod Launcher*
-- WTMM 포크 및 개선: **legbreaker** (모드 폴더 워크플로, 개별 모드 토글, 충돌 감지, i18n, 워테일즈 마크업 지원)
+- WTMM 포크 및 개선: **legbreaker** (모드 폴더 워크플로, 개별 모드 토글, 충돌 감지, i18n, 워테일즈 마크업 지원, `entryBinaryDelta`)
 
 원작 프로젝트는 별도의 라이선스를 명시하지 않고 소스를 공개하고 있습니다. 소스 공개가 재배포 권한을 부여하는 것은 아니므로, 이 포크는 원작자의 크레딧을 그대로 유지합니다.
