@@ -21,13 +21,15 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 | `docs/PROJECT_OVERVIEW.md` | 개발자용 개요 (영어) |
 | `docs/MOD_AUTHOR_GUIDE.ko.md` | 모드 제작자 가이드 — `entryBinaryDelta`·마크업 내성 (한국어) |
 | `docs/MOD_AUTHOR_GUIDE.md` | 모드 제작자 가이드 (영어) |
+| `docs/WTMM_CLI_GUIDE.ko.md` | 개발자 CLI 설명서 — `wtmm-cli` (한국어) |
+| `docs/WTMM_CLI_GUIDE.md` | 개발자 CLI 설명서 (영어) |
 | `docs/releases/` | 버전별 릴리즈 노트 (`v0.4.0.md` …) |
 
 ## v0.4.0에서 추가된 것
 
 - **mods 폴더 자동 스캔** — 워테일즈 폴더의 `mods\*.zip` 을 자동으로 찾아 목록에 표시
 - **모드별 켜기/끄기** — 체크박스로 각 모드를 켜고 끔
-- **적용(Deploy)** — 켠 모드만 깨끗한 원본(baseline) 위에 다시 쌓아 올리고, 검증과 롤백 수행
+- **적용(Deploy)** — 켠 모드만 깨끗한 원본(baseline) 위에 다시 쌓아 올리고, 검증과 롤백 수행. 실행 전 **확인창**에서 적용될/해제될 모드를 보여주고, 완료 후 **결과창** 표시
 - **모드 정보 패널** — 선택한 모드의 이름·버전·제작자·설명 표시
 - **충돌 감지** — 켠 모드들이 실제로 같은 단위를 바꿀 때만 경고 (CDB 레코드/필드, XML 노드/xpath, 통째 교체 엔트리·외부 파일, 겹치는 바이트 범위). 같은 PAK 엔트리를 건드려도 내용이 겹치지 않으면 경고하지 않음
 - **한국어 / English UI** — 원클릭 전환, 설정에 저장
@@ -44,7 +46,7 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** 를 기반�
 2. 워테일즈 설치 경로 확인 (필요하면 **폴더 변경**)
 3. **mods** 폴더를 열고 호환되는 모드 ZIP을 넣기 (또는 창에 끌어다 놓기)
 4. 적용할 모드만 체크
-5. **적용(Deploy)** 누르기
+5. **적용(Deploy)** 누르기 — 확인창에서 적용될/해제될 모드를 확인하고, 완료 후 결과창 표시
 6. 언제든지 **파일 검증** / **원본 복원** 가능
 
 > 포터블 폴더는 바탕화면·문서·다른 드라이브 등 **쓰기가 되는 곳**에 풀어 주세요. `C:\Program Files` 같은 보호된 폴더에서는 설정과 모드 데이터를 저장할 수 없습니다.
@@ -134,6 +136,14 @@ dotnet build -c Release
 ```
 
 `net10.0-windows` (WinForms) 를 대상으로 하며 .NET 10 SDK가 필요합니다.
+
+**개발자용 CLI**(`wtmm-cli`)가 `cli/` 에 있으며, 터미널에서 같은 코어 로직을 구동합니다. 소스 전용이라 배포 ZIP에는 들어가지 않습니다:
+
+```powershell
+dotnet build cli\WTMM.Cli.csproj -c Release
+```
+
+명령·옵션은 [docs/WTMM_CLI_GUIDE.ko.md](docs/WTMM_CLI_GUIDE.ko.md) 를 참고하세요.
 
 ## 중요
 

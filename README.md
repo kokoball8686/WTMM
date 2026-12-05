@@ -21,13 +21,15 @@ WTMM is a community fork of **JACKOB's Wartales Mod Launcher** by **JACKOBTHATSM
 | `docs/PROJECT_OVERVIEW.ko.md` | Developer overview (Korean) |
 | `docs/MOD_AUTHOR_GUIDE.md` | Mod author guide — `entryBinaryDelta` and markup tolerance (English) |
 | `docs/MOD_AUTHOR_GUIDE.ko.md` | Mod author guide (Korean) |
+| `docs/WTMM_CLI_GUIDE.md` | Developer CLI guide — `wtmm-cli` (English) |
+| `docs/WTMM_CLI_GUIDE.ko.md` | Developer CLI guide (Korean) |
 | `docs/releases/` | Release notes, one file per version (`v0.4.0.md`, …) |
 
 ## What WTMM adds (v0.4.0)
 
 - **mods folder auto-scan** — detects `mods\*.zip` in the Wartales folder automatically
 - **Per-mod toggles** — checkboxes switch each mod on or off
-- **Deploy** — rebuilds the game from the clean baseline using only the enabled mods, with verification and rollback
+- **Deploy** — rebuilds the game from the clean baseline using only the enabled mods, with verification and rollback. A **confirmation** lists what will be applied and removed first, then a **result** summary is shown
 - **Mod info panel** — shows the name, version, author and description of the selected mod
 - **Conflict detection** — warns only when enabled mods actually change the same unit: a CDB record/field, an XML node/xpath, a whole replaced entry or external file, or an overlapping binary byte range (not merely because two mods touch the same PAK entry)
 - **Korean / English UI** — one-click language toggle, remembered in settings
@@ -44,7 +46,7 @@ Drag & drop of a mod ZIP onto the window still works and copies the package into
 2. Confirm the detected Wartales folder (use **Change Folder** if needed).
 3. Open the **mods** folder and copy compatible mod ZIPs into it (or drag & drop onto the window).
 4. Check the mods you want to enable.
-5. Press **Deploy**.
+5. Press **Deploy** — a confirmation lists what will be applied and removed; after it finishes, a result summary appears.
 6. Use **Verify** or **Restore Vanilla** at any time.
 
 > Unzip the portable folder somewhere writable (Desktop, Documents, another drive) — **not** under `C:\Program Files` or another protected folder, or WTMM cannot save its settings and mod data.
@@ -134,6 +136,14 @@ dotnet build -c Release
 ```
 
 Targets `net10.0-windows` (WinForms) and requires the .NET 10 SDK.
+
+A **developer CLI** (`wtmm-cli`) lives in `cli/` and drives the same core logic from a terminal. It is source-only and not part of the release ZIP:
+
+```powershell
+dotnet build cli\WTMM.Cli.csproj -c Release
+```
+
+See [docs/WTMM_CLI_GUIDE.md](docs/WTMM_CLI_GUIDE.md) for commands and options.
 
 ## Important
 

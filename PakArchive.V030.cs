@@ -105,7 +105,7 @@ internal sealed class PakArchive
             using (var bw = new BinaryWriter(fs, Encoding.UTF8, leaveOpen: true))
             {
                 var oldHeader = index.HeaderFileSize;
-                var changes = new List<(PakEntry Entry, long NewRelative, uint NewSize)>();
+                var changes = new List<(PakEntry Entry, long NewRelative, uint NewSize, uint NewChecksum)>();
 
                 foreach (var t in targets)
                 {
@@ -117,7 +117,7 @@ internal sealed class PakArchive
                         throw new InvalidDataException("Replacement entry is too large: " + t.Entry.Path);
 
                     bw.Write(t.Data);
-                    changes.Add((t.Entry, relative, (uint)t.Data.Length));
+                    changes.Add((t.Entry, relative, (uint)t.Data.Length, Adler32(t.Data)));
                 }
 
                 bw.Flush();
@@ -129,6 +129,9 @@ internal sealed class PakArchive
                     WriteOffset(bw, c.Entry.Type, c.NewRelative);
                     fs.Position = c.Entry.SizeFieldPos;
                     bw.Write(c.NewSize);
+                    // offset -> size -> checksum 순서이므로, size 바로 뒤 4바이트가 checksum 필드다.
+                    fs.Position = c.Entry.SizeFieldPos + 4;
+                    bw.Write(c.NewChecksum);
                 }
 
                 var newLength = fs.Length;
@@ -337,6 +340,21 @@ internal sealed class PakArchive
         {
             throw new InvalidDataException("Unsupported PAK entry type while writing: " + type);
         }
+    }
+
+    // res.pak 각 엔트리의 checksum 필드는 데이터의 adler32 값이다(zlib.adler32와 동일).
+    private static uint Adler32(byte[] data)
+    {
+        const uint mod = 65521;
+        uint a = 1, b = 0;
+        foreach (var value in data)
+        {
+            a += value;
+            if (a >= mod) a -= mod;
+            b += a;
+            if (b >= mod) b -= mod;
+        }
+        return (b << 16) | a;
     }
 
     private static class PakBaselineStore

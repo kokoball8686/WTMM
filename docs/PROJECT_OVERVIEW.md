@@ -2,7 +2,7 @@
 
 **English** · [한국어](PROJECT_OVERVIEW.ko.md)
 
-> **v0.4.0 · Written: 2026-12-02 · Updated: 2026-12-03**
+> **v0.4.0 · Written: 2026-12-02 · Updated: 2026-12-05**
 > Based on: JACKOB's Wartales Mod Launcher v0.3.0 (forked with the original author JACKOBTHATSME's permission)
 > Maintained by: legbreaker
 
@@ -49,6 +49,7 @@ WTMM is a fork of **JACKOB's Wartales Mod Launcher** v0.3.0 by **JACKOBTHATSME**
 ### 2.2 Deploy and safety
 
 - **Deterministic rebuild**: builds the result by stacking only the checked mods, in install order, on top of a clean baseline
+- **Apply notices**: Deploy first shows a **confirmation** listing the mods that will be applied and removed (with a "game files will be modified" warning and a restore hint), then a **result** summary (applied/removed counts and a restart reminder). Strings are provided in Korean and English
 - **Conflict detection**: warns only when enabled mods actually change the same unit — a CDB record/field, an XML node/xpath, a whole replaced entry or external file, or an overlapping binary byte range. Merely touching the same PAK entry does not warn if the content does not overlap
 - **Verify**: checks the integrity of launcher-managed files
 - **Restore Vanilla**: restores all launcher-managed files to their original baseline
@@ -124,8 +125,10 @@ Source root: the root of this repository
 | [LauncherCore.V031.GameUpdateRecovery.cs](../LauncherCore.V031.GameUpdateRecovery.cs) | Game-update detection and recovery |
 | [LauncherModels.V030.cs](../LauncherModels.V030.cs) | Data models (Manifest, State, Settings, etc.) |
 | [LauncherPatches.V030.cs](../LauncherPatches.V030.cs) | cdbPatch / xmlMerge / replaceEntry / entryBinaryDelta application logic, Wartales markup masking/restore |
-| [PakArchive.V030.cs](../PakArchive.V030.cs) | Read/write of `res.pak` (PAK\0 format) |
+| [PakArchive.V030.cs](../PakArchive.V030.cs) | Read/write of `res.pak` (PAK\0 format). Rewrites an entry's `checksum` (adler32) when that entry is replaced |
 | [BinaryDelta.V030.cs](../BinaryDelta.V030.cs) | Binary delta engine (JACKOBBD1 / JACKOB_BINARY_DELTA_V1) — shared by `externalBinaryDelta` and the in-pak `entryBinaryDelta` |
+| [cli/WTMM.Cli.csproj](../cli/WTMM.Cli.csproj) | Developer CLI project. Links the core `.cs` files (no WinForms); excluded from the launcher build |
+| [cli/Program.cs](../cli/Program.cs) | Developer CLI commands (`paths`/`list`/`state`/`conflicts`/`apply`/`verify`/`restore`/`inspect`) |
 | [README.md](../README.md) | GitHub project overview (English) |
 | [README.ko.md](../README.ko.md) | GitHub project overview (Korean) |
 | [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) | Mod package format specification (English) |
@@ -133,6 +136,8 @@ Source root: the root of this repository
 | [UserGuide.txt](../UserGuide.txt) | Shipped user guide (English) |
 | [docs/MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) | Mod author guide — `entryBinaryDelta` and markup tolerance (Korean) |
 | [docs/MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) | Mod author guide (English) |
+| [docs/WTMM_CLI_GUIDE.md](WTMM_CLI_GUIDE.md) | Developer CLI guide (English) |
+| [docs/WTMM_CLI_GUIDE.ko.md](WTMM_CLI_GUIDE.ko.md) | Developer CLI guide (Korean) |
 
 ### Build target
 
@@ -140,6 +145,24 @@ Source root: the root of this repository
 - **Output**: `WTMM.exe` (AssemblyName = `WTMM`, RootNamespace = `WTMM`)
 - **Version**: `0.4.0`
 - **Icon**: `Assets\AppIcon\WTMM.ico`
+
+### Developer CLI (`cli/`)
+
+`cli/` holds `wtmm-cli`, a **developer command line** that links the launcher's core source files
+directly, so it drives exactly the same apply/verify/restore logic as the GUI without any WinForms
+dependency. It is **source-only** — it is not part of the release ZIP.
+
+It lives in its own project (`cli/WTMM.Cli.csproj`), which is excluded from the launcher build via
+`<Compile Remove="cli\**\*.cs" />` in `WTMM.csproj`. Build it separately:
+
+```powershell
+dotnet build cli\WTMM.Cli.csproj -c Release
+```
+
+Commands: `paths`, `list`, `state`, `conflicts`, `apply` (`--all` / `--enable` / `--retain`),
+`verify`, `restore`, `inspect <mod.zip>`. Global options `--root <folder>` (redirect the portable
+WTMM folder) and `--game <folder>` (scope a single invocation to a game folder) support testing
+against a specific installation. See [WTMM_CLI_GUIDE.md](WTMM_CLI_GUIDE.md) for the full reference.
 
 ---
 
@@ -228,6 +251,7 @@ Disabling Mod B rebuilds the result from baseline -> A only. It never restores a
 - Before install/update/remove/restore, managed files are compared against the last applied hash
 - Unexpected changes from a game update or external edit **abort instead of being overwritten**
 - Binary deltas verify the baseline SHA-256, expected bytes for every hunk, and the resulting SHA-256
+- When a PAK entry is replaced (`replaceEntry` / `entryBinaryDelta`), the writer rewrites that entry's `checksum` field to the new payload's **adler32** value (keeps the pak format self-consistent)
 
 ### 6.4 Path protection
 
@@ -313,7 +337,7 @@ The "State" column in the mod list shows each mod's status at a glance (not appl
 2. Confirm the Wartales install folder (if not found, set it with "Change Folder")
 3. Use "Open" to open the `mods` folder and put mod ZIPs in, or drag & drop onto the window
 4. Check the mods you want to enable
-5. Click **Deploy** — only the checked mods are deterministically rebuilt
+5. Click **Deploy** — a confirmation lists what will be applied and removed; after it finishes, a result summary appears. Only the checked mods are deterministically rebuilt
 6. Launch the game
 7. If something goes wrong, use **Verify** or **Restore Vanilla**
 
@@ -335,7 +359,7 @@ The "State" column in the mod list shows each mod's status at a glance (not appl
 | v0.2.3 | Original initial release (cdbPatch, xmlMerge, replaceEntry) |
 | v0.3.0 | External-file operations added (externalBinaryDelta, externalXmlMerge, externalReplaceFile), JACKOBBD1 delta |
 | v0.3.1 | Game-update recovery (resolves the stale-state lock) |
-| **v0.4.0** | **Portable data layout, mods-folder auto-scan, per-mod toggles, conflict detection (at CDB record/field, XML node/xpath and byte-range granularity), Korean/English UI, Wartales markup tolerance, in-pak entry binary delta (`entryBinaryDelta`)** |
+| **v0.4.0** | **Portable data layout, mods-folder auto-scan, per-mod toggles, apply confirmation/result notices, conflict detection (at CDB record/field, XML node/xpath and byte-range granularity), Korean/English UI, Wartales markup tolerance, in-pak entry binary delta (`entryBinaryDelta`)** |
 
 ---
 
@@ -354,4 +378,5 @@ The original project publishes its source without an explicit license. Source be
 - [UserGuide.txt](../UserGuide.txt) / [사용안내.txt](../사용안내.txt) — shipped user guides (English / Korean)
 - [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) — full mod package format specification
 - [MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) — mod author guide (`entryBinaryDelta` and markup tolerance)
+- [WTMM_CLI_GUIDE.md](WTMM_CLI_GUIDE.md) — developer CLI guide (`wtmm-cli` commands, options and examples)
 - [PROJECT_OVERVIEW.ko.md](PROJECT_OVERVIEW.ko.md) — Korean version of this document

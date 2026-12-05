@@ -4,6 +4,8 @@ A public mod is a normal ZIP. Package format v1 remains backwards compatible wit
 
 The package schema below is unchanged in WTMM v0.4.0. The format id `JACKOB_WARTALES_MOD_V1` and the original package model are kept as-is for compatibility with existing mods.
 
+> Tip: you can check a package without opening the launcher. The source-only developer CLI prints a package's manifest and operation list: `wtmm-cli inspect <mod.zip>` (see [docs/WTMM_CLI_GUIDE.md](docs/WTMM_CLI_GUIDE.md)).
+
 At the ZIP root:
 
 ```text

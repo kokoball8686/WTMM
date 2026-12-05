@@ -13,4 +13,9 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <ApplicationIcon>Assets\AppIcon\WTMM.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The developer CLI lives in cli/ with its own project; keep it out of the launcher build. -->
+    <Compile Remove="cli\**\*.cs" />
+  </ItemGroup>
 </Project>

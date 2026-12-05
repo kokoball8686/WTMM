@@ -2,7 +2,7 @@
 
 [English](PROJECT_OVERVIEW.md) · **한국어**
 
-> **v0.4.0 · 작성일: 2026-12-02 · 갱신: 2026-12-03**
+> **v0.4.0 · 작성일: 2026-12-02 · 갱신: 2026-12-05**
 > 기반: JACKOB's Wartales Mod Launcher v0.3.0 (원작자 JACKOBTHATSME 허락 하에 포크)
 > 유지보수: legbreaker
 
@@ -49,6 +49,7 @@ WTMM은 **JACKOBTHATSME** 님의 **JACKOB's Wartales Mod Launcher** v0.3.0 을 �
 ### 2.2 적용(Deploy)과 안전
 
 - **결정론적 리빌드**: 깨끗한 baseline 위에 체크된 모드만 설치 순서대로 쌓아 결과 생성
+- **적용 안내창**: [적용] 시 **실행 전 확인창**(적용될/해제될 모드 목록 + "게임 파일이 수정됨"·복원 안내)과 **완료 후 결과창**(적용·해제 개수 요약 + 재시작 안내)을 띄움. 문자열은 한국어·영어 제공
 - **충돌 감지**: 켠 모드들이 **실제로 같은 단위를 바꿀 때만** 경고 — CDB 레코드/필드, XML 노드/xpath, 통째 교체 엔트리·외부 파일, 겹치는 바이트 범위. 같은 PAK 엔트리를 건드려도 내용이 겹치지 않으면 경고하지 않음
 - **Verify**: 런처가 관리하는 파일들의 무결성 검증
 - **Restore Vanilla**: 런처가 관리하는 모든 파일을 원본 baseline 으로 복원
@@ -124,8 +125,10 @@ WTMM\
 | [LauncherCore.V031.GameUpdateRecovery.cs](../LauncherCore.V031.GameUpdateRecovery.cs) | 게임 업데이트 감지·복구 |
 | [LauncherModels.V030.cs](../LauncherModels.V030.cs) | 데이터 모델 (Manifest, State, Settings 등) |
 | [LauncherPatches.V030.cs](../LauncherPatches.V030.cs) | cdbPatch·xmlMerge·replaceEntry·entryBinaryDelta 적용 로직 + 워테일즈 비표준 마크업 마스킹/복원 |
-| [PakArchive.V030.cs](../PakArchive.V030.cs) | `res.pak` (PAK\0 포맷) 읽기·쓰기 |
+| [PakArchive.V030.cs](../PakArchive.V030.cs) | `res.pak` (PAK\0 포맷) 읽기·쓰기. 엔트리 교체 시 그 엔트리의 `checksum`(adler32)을 재기록 |
 | [BinaryDelta.V030.cs](../BinaryDelta.V030.cs) | 바이너리 델타 엔진 (JACKOBBD1 / JACKOB_BINARY_DELTA_V1) — `externalBinaryDelta` 와 in-pak `entryBinaryDelta` 공용 |
+| [cli/WTMM.Cli.csproj](../cli/WTMM.Cli.csproj) | 개발자 CLI 프로젝트. 코어 `.cs` 를 링크 컴파일(WinForms 없음), 런처 빌드에서 제외 |
+| [cli/Program.cs](../cli/Program.cs) | 개발자 CLI 명령 (`paths`/`list`/`state`/`conflicts`/`apply`/`verify`/`restore`/`inspect`) |
 | [README.md](../README.md) | GitHub 프로젝트 개요 (영어) |
 | [README.ko.md](../README.ko.md) | GitHub 프로젝트 개요 (한국어) |
 | [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) | 모드 패키지 포맷 스펙 (영문) |
@@ -133,6 +136,8 @@ WTMM\
 | [UserGuide.txt](../UserGuide.txt) | 배포 동봉 사용자 안내 (영어) |
 | [docs/MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) | 모드 제작자 가이드 — `entryBinaryDelta`·마크업 내성 (한국어) |
 | [docs/MOD_AUTHOR_GUIDE.md](MOD_AUTHOR_GUIDE.md) | 모드 제작자 가이드 (영어) |
+| [docs/WTMM_CLI_GUIDE.ko.md](WTMM_CLI_GUIDE.ko.md) | 개발자 CLI 설명서 (한국어) |
+| [docs/WTMM_CLI_GUIDE.md](WTMM_CLI_GUIDE.md) | 개발자 CLI 설명서 (영어) |
 
 ### 빌드 대상
 
@@ -140,6 +145,24 @@ WTMM\
 - **출력**: `WTMM.exe` (AssemblyName = `WTMM`, RootNamespace = `WTMM`)
 - **버전**: `0.4.0`
 - **아이콘**: `Assets\AppIcon\WTMM.ico`
+
+### 개발자 CLI (`cli/`)
+
+`cli/` 에는 런처 코어 소스 파일을 직접 링크해 컴파일하는 **개발자용 커맨드 라인** `wtmm-cli` 가
+있습니다. GUI와 완전히 동일한 적용/검증/복원 로직을 WinForms 의존성 없이 구동합니다. **소스 전용**
+이며 배포 ZIP에는 들어가지 않습니다.
+
+자체 프로젝트(`cli/WTMM.Cli.csproj`)로 분리되어 있고, `WTMM.csproj` 의
+`<Compile Remove="cli\**\*.cs" />` 로 런처 빌드에서 제외됩니다. 따로 빌드합니다.
+
+```powershell
+dotnet build cli\WTMM.Cli.csproj -c Release
+```
+
+명령: `paths`, `list`, `state`, `conflicts`, `apply` (`--all` / `--enable` / `--retain`), `verify`,
+`restore`, `inspect <mod.zip>`. 전역 옵션 `--root <폴더>`(포터블 WTMM 폴더 지정)와
+`--game <폴더>`(이번 실행에만 게임 폴더 지정)로 특정 설치본을 대상으로 시험할 수 있습니다. 전체
+레퍼런스는 [WTMM_CLI_GUIDE.ko.md](WTMM_CLI_GUIDE.ko.md) 참고.
 
 ---
 
@@ -228,6 +251,7 @@ clean baseline  →  모드 A  →  모드 B  →  ...  →  최종 파일
 - 설치·업데이트·제거·복원 전에 관리 파일을 마지막 적용 해시와 대조
 - 게임 업데이트나 외부 편집으로 예상 밖 변경이 있으면 **덮어쓰지 않고 중단**
 - 바이너리 델타는 baseline SHA-256, 모든 헝크의 예상 바이트, 결과 SHA-256 을 모두 검증
+- PAK 엔트리를 교체(`replaceEntry`·`entryBinaryDelta`)하면 writer가 그 엔트리의 `checksum` 필드를 새 페이로드의 **adler32** 로 재기록 (pak 포맷 정합성 유지)
 
 ### 6.4 경로 보호
 
@@ -313,7 +337,7 @@ WTMM\
 2. 워테일즈 설치 폴더 확인 (못 찾으면 "폴더 변경"으로 지정)
 3. "열기"로 `mods` 폴더를 열고 모드 ZIP을 넣거나, 창에 드래그 앤 드롭
 4. 적용할 모드 체크
-5. **적용(Deploy)** 버튼 → 체크한 모드만 결정론적으로 리빌드
+5. **적용(Deploy)** 버튼 → **확인창**에서 적용될/해제될 모드를 확인하고 [적용] → 체크한 모드만 결정론적으로 리빌드, 완료 시 **결과창**(적용·해제 개수 + 재시작 안내) 표시
 6. 게임 실행
 7. 문제 생기면 **검증(Verify)** 또는 **바닐라 복원(Restore Vanilla)**
 
@@ -335,7 +359,7 @@ WTMM\
 | v0.2.3 | 원작 초기 (cdbPatch, xmlMerge, replaceEntry) |
 | v0.3.0 | 외부 파일 연산 추가 (externalBinaryDelta, externalXmlMerge, externalReplaceFile), JACKOBBD1 델타 |
 | v0.3.1 | 게임 업데이트 복구 (stale-state lock 해소) |
-| **v0.4.0** | **포터블 데이터 구조, 모드 폴더 자동 스캔, per-mod 토글, 충돌 감지(CDB 레코드/필드·XML 노드/xpath·바이트 범위 단위), 한/영 UI, 워테일즈 마크업 내성, `res.pak` 내부 엔트리 바이너리 델타(`entryBinaryDelta`)** |
+| **v0.4.0** | **포터블 데이터 구조, 모드 폴더 자동 스캔, per-mod 토글, 적용 전 확인창·적용 후 결과창, 충돌 감지(CDB 레코드/필드·XML 노드/xpath·바이트 범위 단위), 한/영 UI, 워테일즈 마크업 내성, `res.pak` 내부 엔트리 바이너리 델타(`entryBinaryDelta`)** |
 
 ---
 
@@ -354,4 +378,5 @@ WTMM\
 - [사용안내.txt](../사용안내.txt) / [UserGuide.txt](../UserGuide.txt) — 배포 동봉 사용자 안내 (한/영)
 - [PACKAGE_FORMAT.md](../PACKAGE_FORMAT.md) — 모드 패키지 포맷 상세 스펙
 - [MOD_AUTHOR_GUIDE.ko.md](MOD_AUTHOR_GUIDE.ko.md) — 모드 제작자 가이드 (`entryBinaryDelta`·마크업 내성 활용)
+- [WTMM_CLI_GUIDE.ko.md](WTMM_CLI_GUIDE.ko.md) — 개발자 CLI 설명서 (`wtmm-cli` 명령·옵션·예제)
 - [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) — 이 문서의 영어판

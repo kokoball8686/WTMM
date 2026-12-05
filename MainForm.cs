@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Text;
 using System.Windows.Forms;
 
 namespace WTMM;
@@ -741,10 +742,10 @@ internal sealed class MainForm : Form
     {
         if (!EnsureGameSelected()) return;
 
-        var enabledPaths = _slots
+        var enabledSlots = _slots
             .Where(s => s.Enabled && string.IsNullOrEmpty(s.Error) && !string.IsNullOrWhiteSpace(s.PackagePath))
-            .Select(s => s.PackagePath)
             .ToList();
+        var enabledPaths = enabledSlots.Select(s => s.PackagePath).ToList();
 
         // Mods that are already applied but no longer have a source ZIP in the mods folder stay
         // ticked and must be carried over instead of being silently uninstalled by Apply.
@@ -752,6 +753,21 @@ internal sealed class MainForm : Form
             .Where(s => s.Enabled && string.IsNullOrEmpty(s.Error) && string.IsNullOrWhiteSpace(s.PackagePath))
             .Select(s => s.Id)
             .ToList();
+
+        // Applied mods that are neither ticked now nor kept as ghost rows will be removed by this
+        // apply, so the confirmation notice can list exactly what is about to leave the game.
+        var enabledIds = new HashSet<string>(enabledSlots.Select(s => s.Id), StringComparer.OrdinalIgnoreCase);
+        var retainedIds = new HashSet<string>(retainIds, StringComparer.OrdinalIgnoreCase);
+        var toRemove = LauncherCore.GetInstalledMods(_gameDirectory!)
+            .Where(m => !enabledIds.Contains(m.Id) && !retainedIds.Contains(m.Id))
+            .ToList();
+
+        if (enabledSlots.Count == 0 && toRemove.Count == 0)
+        {
+            MessageBox.Show(this, Loc.T("status.noChanges"), Loc.T("dlg.noChanges.title"),
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
 
         if (_conflicts.Count > 0)
         {
@@ -766,11 +782,58 @@ internal sealed class MainForm : Form
             if (answer != DialogResult.Yes) return;
         }
 
+        var applyNotice = MessageBox.Show(this,
+            BuildApplyNotice(enabledSlots, toRemove),
+            Loc.T("dlg.apply.title"),
+            MessageBoxButtons.OKCancel,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button1);
+        if (applyNotice != DialogResult.OK) return;
+
+        var appliedNames = enabledSlots.Select(s => DisplayName(s.Name, s.Id)).ToList();
+        var removedNames = toRemove.Select(m => DisplayName(m.Name, m.Id)).ToList();
+
         var successText = Loc.T("status.applied", enabledPaths.Count);
         await RunOperationAsync(
             Loc.T("status.busyApplying"),
             () => LauncherCore.ApplyModSet(_gameDirectory!, enabledPaths, retainIds),
-            successText);
+            successText,
+            () => ShowAppliedNotice(appliedNames, removedNames));
+    }
+
+    private static string DisplayName(string name, string id) => string.IsNullOrWhiteSpace(name) ? id : name;
+
+    private static string BuildApplyNotice(IReadOnlyList<ModSlot> toApply, IReadOnlyList<InstalledModState> toRemove)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(Loc.T("dlg.apply.intro"));
+        sb.AppendLine();
+        sb.AppendLine(Loc.T("dlg.apply.willApply", toApply.Count));
+        if (toApply.Count == 0) sb.AppendLine(" " + Loc.T("dlg.apply.none"));
+        else foreach (var slot in toApply) sb.AppendLine($" • {DisplayName(slot.Name, slot.Id)}  v{slot.Version}".TrimEnd());
+        sb.AppendLine();
+        sb.AppendLine(Loc.T("dlg.apply.willRemove", toRemove.Count));
+        if (toRemove.Count == 0) sb.AppendLine(" " + Loc.T("dlg.apply.none"));
+        else foreach (var mod in toRemove) sb.AppendLine($" • {DisplayName(mod.Name, mod.Id)}");
+        sb.AppendLine();
+        sb.Append(Loc.T("dlg.apply.warning"));
+        return sb.ToString();
+    }
+
+    private void ShowAppliedNotice(IReadOnlyList<string> applied, IReadOnlyList<string> removed)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(removed.Count == 0
+            ? Loc.T("dlg.applied.summary", applied.Count)
+            : Loc.T("dlg.applied.summaryWithRemoved", applied.Count, removed.Count));
+        if (applied.Count > 0) sb.AppendLine(Loc.T("dlg.applied.appliedList", string.Join(", ", applied)));
+        if (removed.Count > 0) sb.AppendLine(Loc.T("dlg.applied.removedList", string.Join(", ", removed)));
+        sb.AppendLine();
+        sb.AppendLine(Loc.T("dlg.applied.restart"));
+        sb.Append(Loc.T("dlg.applied.restoreHint"));
+
+        MessageBox.Show(this, sb.ToString(), Loc.T("dlg.applied.title"),
+            MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private async Task VerifyAsync()
@@ -799,7 +862,7 @@ internal sealed class MainForm : Form
             Loc.T("status.baselineRestored"));
     }
 
-    private async Task RunOperationAsync(string busyText, Action operation, string successText)
+    private async Task RunOperationAsync(string busyText, Action operation, string successText, Action? onSuccess = null)
     {
         if (_busy) return;
         _busy = true;
@@ -812,6 +875,7 @@ internal sealed class MainForm : Form
             await Task.Run(operation);
             ReloadMods();
             SetStatus(successText, StatusKind.Success);
+            onSuccess?.Invoke();
         }
         catch (Exception ex)
         {

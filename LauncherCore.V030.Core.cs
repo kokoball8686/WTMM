@@ -34,8 +34,18 @@ internal static partial class LauncherCore
     /// it so the whole launcher can be moved or deleted as a single folder. For single-file
     /// publishes AppContext.BaseDirectory still resolves to the executable's own folder.
     /// </summary>
-    internal static string AppRoot =>
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory));
+    private static string? _appRootOverride;
+
+    internal static string AppRoot => _appRootOverride
+        ?? Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory));
+
+    /// <summary>
+    /// Overrides the portable root, which normally points at the folder containing WTMM.exe.
+    /// The developer CLI uses this so it can operate on a specific WTMM folder from any working
+    /// directory instead of the folder its own executable happens to live in.
+    /// </summary>
+    public static void SetAppRoot(string path)
+        => _appRootOverride = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
     /// <summary>Launcher-owned data folder (settings plus the single game's state).</summary>
     internal static string DataRoot => Path.Combine(AppRoot, "data");

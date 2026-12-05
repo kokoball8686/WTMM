@@ -89,7 +89,23 @@ internal static class Loc
         ["dlg.noGameText"] = "게임 폴더에서 res.pak을 찾지 못했습니다.\n게임 폴더를 확인한 뒤 다시 시도하세요.",
         ["dlg.notWritable.title"] = "저장할 수 없는 위치",
         ["dlg.notWritable.text"] = "WTMM이 파일을 저장할 수 없는 위치에서 실행되었습니다.\nWindows가 보호하는 폴더(C:\\Program Files 등)에 압축을 푼 것 같습니다.\n\n바탕화면, 문서, D:\\ 드라이브 등 쓰기가 되는 곳에\n폴더째 다시 풀어서 실행해 주세요.\n\n현재 위치: {0}\n\n[예] 폴더 열기    [아니오] 종료",
-        ["status.format"] = "패키지 형식: v1"
+        ["status.format"] = "패키지 형식: v1",
+        ["dlg.apply.title"] = "변경 사항 적용",
+        ["dlg.apply.intro"] = "다음 변경을 게임에 적용합니다.",
+        ["dlg.apply.willApply"] = "적용될 모드 ({0})",
+        ["dlg.apply.willRemove"] = "해제될 모드 ({0})",
+        ["dlg.apply.none"] = "(없음)",
+        ["dlg.apply.warning"] = "⚠ 게임 파일(res.pak 등)이 수정됩니다.\n언제든 [원본 복원] 버튼으로 원래 상태로 되돌릴 수 있습니다.",
+        ["btn.applyConfirm"] = "적용",
+        ["btn.cancel"] = "취소",
+        ["dlg.applied.title"] = "적용 완료",
+        ["dlg.applied.summary"] = "모드 {0}개를 적용했습니다.",
+        ["dlg.applied.summaryWithRemoved"] = "모드 {0}개를 적용하고 {1}개를 해제했습니다.",
+        ["dlg.applied.appliedList"] = "적용됨: {0}",
+        ["dlg.applied.removedList"] = "해제됨: {0}",
+        ["dlg.applied.restart"] = "워테일즈를 다시 실행하면 반영됩니다.",
+        ["dlg.applied.restoreHint"] = "문제가 있으면 [원본 복원]으로 되돌릴 수 있습니다.",
+        ["dlg.noChanges.title"] = "변경 없음"
     };
 
     private static readonly Dictionary<string, string> En = new(StringComparer.Ordinal)
@@ -157,6 +173,22 @@ internal static class Loc
         ["dlg.noGameText"] = "res.pak was not found in the game folder.\nCheck the game folder and try again.",
         ["dlg.notWritable.title"] = "Location cannot be saved to",
         ["dlg.notWritable.text"] = "WTMM is running from a location where it cannot save files.\nWindows protects folders like C:\\Program Files, so unpacking the ZIP there breaks saving.\n\nPlease unzip the whole folder somewhere writable\n(for example Desktop, Documents, or another drive) and run it again.\n\nCurrent location: {0}\n\n[Yes] Open folder    [No] Quit",
-        ["status.format"] = "Package format: v1"
+        ["status.format"] = "Package format: v1",
+        ["dlg.apply.title"] = "Apply changes",
+        ["dlg.apply.intro"] = "The following changes will be applied to the game.",
+        ["dlg.apply.willApply"] = "Mods to apply ({0})",
+        ["dlg.apply.willRemove"] = "Mods to remove ({0})",
+        ["dlg.apply.none"] = "(none)",
+        ["dlg.apply.warning"] = "⚠ Game files (res.pak, etc.) will be modified.\nYou can always undo this with the [Restore Vanilla] button.",
+        ["btn.applyConfirm"] = "Apply",
+        ["btn.cancel"] = "Cancel",
+        ["dlg.applied.title"] = "Applied",
+        ["dlg.applied.summary"] = "Applied {0} mod(s).",
+        ["dlg.applied.summaryWithRemoved"] = "Applied {0} mod(s) and removed {1}.",
+        ["dlg.applied.appliedList"] = "Applied: {0}",
+        ["dlg.applied.removedList"] = "Removed: {0}",
+        ["dlg.applied.restart"] = "Restart Wartales for the changes to take effect.",
+        ["dlg.applied.restoreHint"] = "If something goes wrong, use [Restore Vanilla] to undo.",
+        ["dlg.noChanges.title"] = "No changes"
     };
 }
